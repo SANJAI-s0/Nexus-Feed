@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS FEED — Upload Video</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root { --accent: #00f5c4; --accent2: #ff3b6b; --bg: #030508; --surface: #0b0f1a; --border: rgba(0,245,196,0.12); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); font-family: 'DM Sans', sans-serif; color: #e8ecf3; overflow-x: hidden; }
+    .logo { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.12em; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 72px; background: rgba(11,15,26,0.95); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 20px 0; z-index: 100; backdrop-filter: blur(20px); }
+    .sidebar-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s; color: rgba(232,236,243,0.4); margin: 4px 0; border: 1px solid transparent; }
+    .sidebar-icon:hover, .sidebar-icon.active { background: rgba(0,245,196,0.1); border-color: var(--accent); color: var(--accent); }
+    .sidebar-icon svg { width: 20px; height: 20px; }
+
+    .topbar { position: fixed; top: 0; left: 72px; right: 0; height: 64px; background: rgba(3,5,8,0.9); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 28px; z-index: 99; backdrop-filter: blur(20px); }
+
+    .main { margin-left: 72px; margin-top: 64px; padding: 40px; min-height: calc(100vh - 64px); display: flex; align-items: flex-start; justify-content: center; }
+
+    .upload-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 40px; width: 100%; max-width: 720px; }
+
+    .input-field {
+      width: 100%; padding: 13px 18px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(0,245,196,0.15);
+      border-radius: 8px; color: #e8ecf3; font-family: 'DM Sans', sans-serif; font-size: 14px;
+      outline: none; transition: all 0.3s;
+    }
+    .input-field:focus { border-color: var(--accent); background: rgba(0,245,196,0.05); box-shadow: 0 0 0 3px rgba(0,245,196,0.07); }
+    .input-field::placeholder { color: rgba(232,236,243,0.3); }
+    select.input-field { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2300f5c4' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 40px; cursor: pointer; -webkit-appearance: none; appearance: none; }
+    select.input-field option { background: #0f1628 !important; color: #e8ecf3 !important; padding: 10px; }
+    select.input-field option[value=""] { color: rgba(232,236,243,0.4); }
+
+    .field-label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(232,236,243,0.4); margin-bottom: 8px; }
+
+    .tag-input-wrapper { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(0,245,196,0.15); border-radius: 8px; min-height: 48px; cursor: text; }
+    .tag-input-wrapper:focus-within { border-color: var(--accent); background: rgba(0,245,196,0.05); }
+    .tag-chip { background: rgba(0,245,196,0.12); border: 1px solid rgba(0,245,196,0.3); color: var(--accent); padding: 4px 10px; border-radius: 100px; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+    .tag-chip span { cursor: pointer; opacity: 0.6; } .tag-chip span:hover { opacity: 1; }
+    .tag-input { border: none; outline: none; background: transparent; color: #e8ecf3; font-family: 'DM Sans', sans-serif; font-size: 14px; flex: 1; min-width: 100px; }
+
+    .btn-primary { padding: 15px 40px; background: var(--accent); color: #030508; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 0.1em; border: none; border-radius: 8px; cursor: pointer; transition: all 0.3s; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,245,196,0.3); }
+    .btn-primary:disabled { opacity: 0.5; transform: none; cursor: not-allowed; }
+
+    .preview-card { background: rgba(11,15,26,0.8); border: 1px solid rgba(0,245,196,0.1); border-radius: 14px; overflow: hidden; }
+    .thumb-preview { width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #111; display: none; }
+    .thumb-placeholder { width: 100%; aspect-ratio: 16/9; background: rgba(255,255,255,0.03); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; color: rgba(232,236,243,0.2); }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px); padding: 12px 24px; border-radius: 8px; font-size: 13px; z-index: 1000; opacity: 0; transition: all 0.4s; white-space: nowrap; }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .toast.success { background: rgba(0,245,196,0.15); border: 1px solid var(--accent); color: var(--accent); }
+    .toast.error { background: rgba(255,59,107,0.15); border: 1px solid var(--accent2); color: var(--accent2); }
+  </style>
+</head>
+<body>
+  <nav class="sidebar">
+    <a href="index.html">
+      <div style="font-family:'Bebas Neue',sans-serif;color:var(--accent);font-size:18px;margin-bottom:16px;text-align:center;letter-spacing:0.1em">NX</div>
+    </a>
+    <div class="sidebar-icon" title="Feed" onclick="window.location.href='feed.html'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    </div>
+    <div class="sidebar-icon active" title="Upload">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+    </div>
+    <div class="sidebar-icon" title="Analytics" onclick="window.location.href='dashboard.html'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    </div>
+    <div style="flex:1"></div>
+    <div class="sidebar-icon" title="Logout" onclick="logout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+    </div>
+  </nav>
+
+  <header class="topbar">
+    <div class="logo text-2xl" style="color:var(--accent)">UPLOAD VIDEO</div>
+    <div class="ml-auto"><div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold" style="background:rgba(0,245,196,0.15);color:var(--accent)" id="userAvatar">?</div></div>
+  </header>
+
+  <main class="main">
+    <div style="width:100%;max-width:1100px;display:grid;grid-template-columns:1fr 340px;gap:28px;align-items:start">
+
+      <!-- Upload form -->
+      <div class="upload-card">
+        <div class="logo text-2xl mb-2">VIDEO DETAILS</div>
+        <p class="text-sm text-[rgba(232,236,243,0.4)] mb-8">Fill in your video metadata. The ranking algorithm will index it immediately.</p>
+
+        <div class="space-y-5">
+          <div>
+            <label class="field-label">Video Title *</label>
+            <input type="text" id="f-title" class="input-field" placeholder="Give your video a compelling title..." maxlength="120" />
+          </div>
+
+          <div>
+            <label class="field-label">Description</label>
+            <textarea id="f-desc" class="input-field" rows="3" placeholder="What is this video about?" style="resize:vertical"></textarea>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+            <div>
+              <label class="field-label">Category *</label>
+              <select id="f-category" class="input-field">
+                <option value="">Select category...</option>
+                <option value="technology">Technology</option>
+                <option value="gaming">Gaming</option>
+                <option value="music">Music</option>
+                <option value="cooking">Cooking</option>
+                <option value="fitness">Fitness</option>
+                <option value="comedy">Comedy</option>
+                <option value="education">Education</option>
+                <option value="travel">Travel</option>
+                <option value="fashion">Fashion</option>
+                <option value="sports">Sports</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Duration (seconds) *</label>
+              <input type="number" id="f-duration" class="input-field" placeholder="e.g. 60" min="5" max="600" />
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">Video URL *</label>
+            <input type="url" id="f-url" class="input-field" placeholder="https://..." />
+            <p class="text-xs text-[rgba(232,236,243,0.3)] mt-1">Link to your hosted video file (MP4, WebM, etc.)</p>
+          </div>
+
+          <div>
+            <label class="field-label">Thumbnail URL</label>
+            <input type="url" id="f-thumbnail" class="input-field" placeholder="https://..." oninput="previewThumb(this.value)" />
+            <p class="text-xs text-[rgba(232,236,243,0.3)] mt-1">16:9 image recommended. Leave blank for auto-generated.</p>
+          </div>
+
+          <div>
+            <label class="field-label">Tags</label>
+            <div class="tag-input-wrapper" id="tagWrapper" onclick="document.getElementById('tagRawInput').focus()">
+              <div id="tagChips"></div>
+              <input type="text" id="tagRawInput" class="tag-input" placeholder="Type tag + Enter" />
+            </div>
+            <p class="text-xs text-[rgba(232,236,243,0.3)] mt-1">Press Enter or comma to add a tag</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 mt-8">
+          <button class="btn-primary" id="submitBtn" onclick="handleSubmit()">PUBLISH VIDEO</button>
+          <button onclick="resetForm()" style="padding:15px 24px;border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:rgba(232,236,243,0.5);font-size:14px;cursor:pointer;background:transparent">Reset</button>
+        </div>
+      </div>
+
+      <!-- Preview panel -->
+      <div>
+        <div class="upload-card" style="padding:24px;margin-bottom:20px">
+          <div class="logo text-sm mb-4" style="color:var(--accent)">PREVIEW</div>
+          <div class="preview-card">
+            <img id="thumbPreview" class="thumb-preview" />
+            <div class="thumb-placeholder" id="thumbPlaceholder">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M8 5v14l11-7z"/></svg>
+              <span style="font-size:12px">Thumbnail preview</span>
+            </div>
+            <div style="padding:14px">
+              <div style="font-weight:600;font-size:14px;margin-bottom:4px;color:rgba(232,236,243,0.9)" id="previewTitle">Your video title</div>
+              <div style="font-size:12px;color:rgba(232,236,243,0.4)" id="previewMeta">@you · category</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ranking preview -->
+        <div class="upload-card" style="padding:24px">
+          <div class="logo text-sm mb-4" style="color:var(--accent)">RANKING FACTORS</div>
+          <div class="space-y-3">
+            <div>
+              <div class="flex justify-between mb-1">
+                <span style="font-size:12px;color:rgba(232,236,243,0.5)">Recency Score</span>
+                <span class="mono text-xs" style="color:var(--accent)">1.00 (fresh)</span>
+              </div>
+              <div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px"><div style="height:100%;width:100%;background:var(--accent);border-radius:2px;transition:width 1s"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span style="font-size:12px;color:rgba(232,236,243,0.5)">Initial EQS</span>
+                <span class="mono text-xs" style="color:rgba(232,236,243,0.5)">Will compute after views</span>
+              </div>
+              <div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px"><div style="height:100%;width:0%;background:var(--accent);border-radius:2px"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span style="font-size:12px;color:rgba(232,236,243,0.5)">Engagement Velocity</span>
+                <span class="mono text-xs" style="color:rgba(232,236,243,0.5)">Starts at 0</span>
+              </div>
+              <div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px"><div style="height:100%;width:0%;background:var(--accent2);border-radius:2px"></div></div>
+            </div>
+          </div>
+          <p class="text-xs text-[rgba(232,236,243,0.3)] mt-4">Your video will be ranked in real-time as users interact with it. Higher completion rates, likes, and shares drive EQS up.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+    let token = localStorage.getItem('token');
+    let user = JSON.parse(localStorage.getItem('user') || '{}');
+    if (!token) window.location.href = 'index.html';
+
+    document.getElementById('userAvatar').textContent = (user.username || '?')[0].toUpperCase();
+
+    // Live preview
+    document.getElementById('f-title').oninput = (e) => {
+      document.getElementById('previewTitle').textContent = e.target.value || 'Your video title';
+    };
+    document.getElementById('f-category').onchange = (e) => {
+      const cat = e.target.value;
+      document.getElementById('previewMeta').textContent = `@${user.username || 'you'} · ${cat || 'category'}`;
+    };
+
+    function previewThumb(url) {
+      const img = document.getElementById('thumbPreview');
+      const ph = document.getElementById('thumbPlaceholder');
+      if (url) {
+        img.src = url;
+        img.style.display = 'block';
+        ph.style.display = 'none';
+        img.onerror = () => { img.style.display = 'none'; ph.style.display = 'flex'; };
+      } else {
+        img.style.display = 'none';
+        ph.style.display = 'flex';
+      }
+    }
+
+    // Tags
+    let tags = [];
+    document.getElementById('tagRawInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault();
+        const val = e.target.value.trim().replace(',', '');
+        if (val && !tags.includes(val) && tags.length < 8) {
+          tags.push(val);
+          renderTags();
+          e.target.value = '';
+        }
+      }
+      if (e.key === 'Backspace' && e.target.value === '' && tags.length > 0) {
+        tags.pop();
+        renderTags();
+      }
+    });
+
+    function renderTags() {
+      document.getElementById('tagChips').innerHTML = tags.map(t => `
+        <div class="tag-chip">${t}<span onclick="removeTag('${t}')">×</span></div>
+      `).join('');
+    }
+
+    function removeTag(tag) {
+      tags = tags.filter(t => t !== tag);
+      renderTags();
+    }
+
+    // Submit
+    async function handleSubmit() {
+      const btn = document.getElementById('submitBtn');
+      const title = document.getElementById('f-title').value.trim();
+      const category = document.getElementById('f-category').value;
+      const duration = parseInt(document.getElementById('f-duration').value);
+      const url = document.getElementById('f-url').value.trim();
+      const thumbnail = document.getElementById('f-thumbnail').value.trim();
+      const description = document.getElementById('f-desc').value.trim();
+
+      if (!title || !category || !duration || !url) {
+        showToast('Please fill all required fields', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'PUBLISHING...';
+
+      try {
+        const res = await fetch(`${API}/videos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ title, description, url, thumbnail, category, tags, duration })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('Video published! It\'s now in the ranking pool.');
+          setTimeout(() => { window.location.href = 'feed.html'; }, 1500);
+        } else {
+          showToast(data.message || 'Upload failed', 'error');
+          btn.disabled = false;
+          btn.textContent = 'PUBLISH VIDEO';
+        }
+      } catch(e) {
+        showToast('Server error. Make sure backend is running.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'PUBLISH VIDEO';
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('f-title').value = '';
+      document.getElementById('f-desc').value = '';
+      document.getElementById('f-category').value = '';
+      document.getElementById('f-duration').value = '';
+      document.getElementById('f-url').value = '';
+      document.getElementById('f-thumbnail').value = '';
+      tags = [];
+      renderTags();
+      previewThumb('');
+      document.getElementById('previewTitle').textContent = 'Your video title';
+      document.getElementById('previewMeta').textContent = `@${user.username || 'you'} · category`;
+    }
+
+    function showToast(msg, type = 'success') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `toast ${type} show`;
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+  </script>
+</body>
+</html>

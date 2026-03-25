@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS FEED — Real-Time Video Intelligence</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #00f5c4;
+      --accent2: #ff3b6b;
+      --bg: #030508;
+      --surface: #0b0f1a;
+      --border: rgba(0,245,196,0.15);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); font-family: 'DM Sans', sans-serif; color: #e8ecf3; overflow-x: hidden; cursor: none; }
+
+    /* Custom cursor */
+    .cursor { position: fixed; width: 12px; height: 12px; background: var(--accent); border-radius: 50%; pointer-events: none; z-index: 9999; transition: transform 0.1s; mix-blend-mode: screen; }
+    .cursor-ring { position: fixed; width: 40px; height: 40px; border: 1px solid rgba(0,245,196,0.4); border-radius: 50%; pointer-events: none; z-index: 9998; transition: all 0.15s ease; }
+
+    /* Animated grid background */
+    .grid-bg {
+      position: fixed; inset: 0; z-index: 0;
+      background-image: linear-gradient(rgba(0,245,196,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,245,196,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      animation: gridPan 20s linear infinite;
+    }
+    @keyframes gridPan { 0% { background-position: 0 0; } 100% { background-position: 60px 60px; } }
+
+    /* Glowing orbs */
+    .orb { position: fixed; border-radius: 50%; filter: blur(80px); animation: float 8s ease-in-out infinite; }
+    .orb-1 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(0,245,196,0.12) 0%, transparent 70%); top: -200px; left: -100px; animation-delay: 0s; }
+    .orb-2 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(255,59,107,0.10) 0%, transparent 70%); bottom: -150px; right: -100px; animation-delay: -4s; }
+    .orb-3 { width: 300px; height: 300px; background: radial-gradient(circle, rgba(0,100,255,0.08) 0%, transparent 70%); top: 40%; right: 20%; animation-delay: -2s; }
+    @keyframes float { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-40px) scale(1.05); } }
+
+    /* Logo */
+    .logo { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.15em; }
+
+    /* Glitch effect */
+    .glitch { position: relative; }
+    .glitch::before, .glitch::after { content: attr(data-text); position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    .glitch::before { color: var(--accent2); animation: glitch1 3s infinite; clip-path: polygon(0 20%, 100% 20%, 100% 35%, 0 35%); }
+    .glitch::after { color: var(--accent); animation: glitch2 3s infinite; clip-path: polygon(0 65%, 100% 65%, 100% 80%, 0 80%); }
+    @keyframes glitch1 { 0%, 95%, 100% { transform: translate(0); opacity: 0; } 96% { transform: translate(-3px, 1px); opacity: 1; } 98% { transform: translate(3px, -1px); opacity: 1; } }
+    @keyframes glitch2 { 0%, 92%, 100% { transform: translate(0); opacity: 0; } 93% { transform: translate(3px, 1px); opacity: 1; } 97% { transform: translate(-3px, -1px); opacity: 1; } }
+
+    /* Form inputs */
+    .input-field {
+      width: 100%; padding: 14px 18px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(0,245,196,0.2);
+      border-radius: 8px; color: #e8ecf3;
+      font-family: 'DM Sans', sans-serif; font-size: 15px;
+      outline: none; transition: all 0.3s;
+    }
+    .input-field:focus { border-color: var(--accent); background: rgba(0,245,196,0.06); box-shadow: 0 0 0 3px rgba(0,245,196,0.08); }
+    .input-field::placeholder { color: rgba(232,236,243,0.35); }
+
+    /* CTA button */
+    .btn-primary {
+      width: 100%; padding: 15px;
+      background: var(--accent); color: #030508;
+      font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 0.1em;
+      border: none; border-radius: 8px; cursor: none;
+      transition: all 0.3s; position: relative; overflow: hidden;
+    }
+    .btn-primary::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent); transform: translateX(-100%); transition: transform 0.5s; }
+    .btn-primary:hover::after { transform: translateX(100%); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,245,196,0.35); }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* Stats ticker */
+    .ticker { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); }
+
+    /* Tab switcher */
+    .tab-btn { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.1em; font-size: 16px; padding: 10px 28px; border-radius: 6px; cursor: none; transition: all 0.3s; border: 1px solid transparent; }
+    .tab-btn.active { background: rgba(0,245,196,0.12); border-color: var(--accent); color: var(--accent); }
+    .tab-btn:not(.active) { color: rgba(232,236,243,0.5); }
+    .tab-btn:not(.active):hover { color: rgba(232,236,243,0.8); border-color: rgba(232,236,243,0.2); }
+
+    /* Feature cards */
+    .feature-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(0,245,196,0.08); border-radius: 12px; padding: 24px; transition: all 0.3s; }
+    .feature-card:hover { border-color: rgba(0,245,196,0.25); background: rgba(0,245,196,0.04); transform: translateY(-4px); }
+
+    /* Scan line animation */
+    @keyframes scan { 0% { transform: translateY(-100%); } 100% { transform: translateY(100vh); } }
+    .scanline { position: fixed; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, rgba(0,245,196,0.2), transparent); animation: scan 4s linear infinite; z-index: 1; pointer-events: none; }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 24px; right: 24px; padding: 14px 22px; border-radius: 8px; font-size: 14px; z-index: 1000; transform: translateY(100px); opacity: 0; transition: all 0.4s cubic-bezier(0.68,-0.55,0.265,1.55); }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: rgba(0,245,196,0.15); border: 1px solid var(--accent); color: var(--accent); }
+    .toast.error { background: rgba(255,59,107,0.15); border: 1px solid var(--accent2); color: var(--accent2); }
+
+    /* Fade in stagger */
+    .fade-up { opacity: 0; transform: translateY(30px); animation: fadeUp 0.7s forwards; }
+    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+    /* Loading spinner */
+    .spinner { width: 20px; height: 20px; border: 2px solid rgba(3,5,8,0.3); border-top-color: #030508; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; vertical-align: middle; margin-right: 8px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <!-- Cursor -->
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- Background -->
+  <div class="grid-bg"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="scanline"></div>
+
+  <!-- Main layout -->
+  <div class="relative z-10 min-h-screen flex">
+
+    <!-- Left Panel: Branding -->
+    <div class="hidden lg:flex flex-col justify-between w-1/2 p-16 border-r border-[rgba(0,245,196,0.08)]">
+      <div class="fade-up" style="animation-delay:0.1s">
+        <div class="logo glitch text-7xl text-white" data-text="NEXUS">NEXUS</div>
+        <div class="logo text-7xl" style="color:var(--accent)">FEED</div>
+        <p class="mt-4 text-sm text-[rgba(232,236,243,0.5)] font-light tracking-widest uppercase">Real-Time Content Ranking Intelligence</p>
+      </div>
+
+      <!-- Live stats ticker -->
+      <div class="fade-up" style="animation-delay:0.3s">
+        <div class="ticker mb-2 opacity-60">SYSTEM STATUS: ONLINE</div>
+        <div class="grid grid-cols-2 gap-4 mb-8">
+          <div class="feature-card">
+            <div class="ticker text-2xl" id="liveVideos">12,847</div>
+            <div class="text-xs text-[rgba(232,236,243,0.4)] mt-1 uppercase tracking-widest">Videos Ranked</div>
+          </div>
+          <div class="feature-card">
+            <div class="ticker text-2xl" style="color:var(--accent2)" id="liveUsers">3,291</div>
+            <div class="text-xs text-[rgba(232,236,243,0.4)] mt-1 uppercase tracking-widest">Active Users</div>
+          </div>
+          <div class="feature-card">
+            <div class="ticker text-2xl">~12ms</div>
+            <div class="text-xs text-[rgba(232,236,243,0.4)] mt-1 uppercase tracking-widest">Avg Latency</div>
+          </div>
+          <div class="feature-card">
+            <div class="ticker text-2xl">98.7%</div>
+            <div class="text-xs text-[rgba(232,236,243,0.4)] mt-1 uppercase tracking-widest">Relevance Score</div>
+          </div>
+        </div>
+
+        <!-- Features -->
+        <div class="space-y-3">
+          <div class="flex items-center gap-3">
+            <div class="w-2 h-2 rounded-full" style="background:var(--accent)"></div>
+            <span class="text-sm text-[rgba(232,236,243,0.6)]">Engagement Quality Score (EQS) Ranking</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-2 h-2 rounded-full" style="background:var(--accent)"></div>
+            <span class="text-sm text-[rgba(232,236,243,0.6)]">Cognitive State-Aware Personalization</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-2 h-2 rounded-full" style="background:var(--accent)"></div>
+            <span class="text-sm text-[rgba(232,236,243,0.6)]">Micro-Exploration Windows & Diversity</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-2 h-2 rounded-full" style="background:var(--accent)"></div>
+            <span class="text-sm text-[rgba(232,236,243,0.6)]">Privacy-Preserving On-Device Modeling</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ticker opacity-30 fade-up" style="animation-delay:0.5s">
+        © 2025 NEXUS FEED v2.1.0 — ALGORITHMS.AI
+      </div>
+    </div>
+
+    <!-- Right Panel: Auth Form -->
+    <div class="flex-1 flex items-center justify-center p-8 lg:p-16">
+      <div class="w-full max-w-md fade-up" style="animation-delay:0.2s">
+
+        <!-- Mobile logo -->
+        <div class="lg:hidden mb-10 text-center">
+          <div class="logo text-6xl text-white">NEXUS <span style="color:var(--accent)">FEED</span></div>
+        </div>
+
+        <!-- Tab switcher -->
+        <div class="flex gap-2 mb-8 p-1.5 rounded-lg bg-[rgba(255,255,255,0.04)] border border-[rgba(0,245,196,0.08)]">
+          <button class="tab-btn active flex-1" id="loginTab" onclick="switchTab('login')">Login</button>
+          <button class="tab-btn flex-1" id="registerTab" onclick="switchTab('register')">Register</button>
+        </div>
+
+        <!-- Login Form -->
+        <div id="loginForm">
+          <h2 class="logo text-3xl mb-1">WELCOME BACK</h2>
+          <p class="text-sm text-[rgba(232,236,243,0.45)] mb-8">Enter the feed. Your algorithm awaits.</p>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs uppercase tracking-widest text-[rgba(232,236,243,0.5)] mb-2">Email</label>
+              <input type="email" id="loginEmail" class="input-field" placeholder="your@email.com" />
+            </div>
+            <div>
+              <label class="block text-xs uppercase tracking-widest text-[rgba(232,236,243,0.5)] mb-2">Password</label>
+              <input type="password" id="loginPassword" class="input-field" placeholder="••••••••" />
+            </div>
+            <button class="btn-primary mt-2" id="loginBtn" onclick="handleLogin()">
+              ENTER FEED
+            </button>
+          </div>
+
+          <div class="mt-6 p-4 rounded-lg bg-[rgba(0,245,196,0.04)] border border-[rgba(0,245,196,0.1)]">
+            <p class="ticker text-xs mb-2">DEMO CREDENTIALS</p>
+            <div class="space-y-1">
+              <p class="text-xs text-[rgba(232,236,243,0.5)]">Admin: <span class="text-[var(--accent)]">admin@videofeed.com</span> / password123</p>
+              <p class="text-xs text-[rgba(232,236,243,0.5)]">Creator: <span class="text-[var(--accent)]">techcreator@videofeed.com</span> / password123</p>
+              <p class="text-xs text-[rgba(232,236,243,0.5)]">Viewer: <span class="text-[var(--accent)]">viewer1@videofeed.com</span> / password123</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Register Form -->
+        <div id="registerForm" class="hidden">
+          <h2 class="logo text-3xl mb-1">JOIN NEXUS</h2>
+          <p class="text-sm text-[rgba(232,236,243,0.45)] mb-8">Create your account and train your algorithm.</p>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs uppercase tracking-widest text-[rgba(232,236,243,0.5)] mb-2">Username</label>
+              <input type="text" id="regUsername" class="input-field" placeholder="username" />
+            </div>
+            <div>
+              <label class="block text-xs uppercase tracking-widest text-[rgba(232,236,243,0.5)] mb-2">Email</label>
+              <input type="email" id="regEmail" class="input-field" placeholder="your@email.com" />
+            </div>
+            <div>
+              <label class="block text-xs uppercase tracking-widest text-[rgba(232,236,243,0.5)] mb-2">Password</label>
+              <input type="password" id="regPassword" class="input-field" placeholder="min 6 characters" />
+            </div>
+            <div>
+              <label class="block text-xs uppercase tracking-widest text-[rgba(232,236,243,0.5)] mb-2">Account Type</label>
+              <select id="regRole" class="input-field">
+                <option value="viewer">Viewer</option>
+                <option value="creator">Creator</option>
+              </select>
+            </div>
+            <button class="btn-primary" id="registerBtn" onclick="handleRegister()">
+              CREATE ACCOUNT
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+
+    // Custom cursor
+    const cursor = document.getElementById('cursor');
+    const ring = document.getElementById('cursorRing');
+    document.addEventListener('mousemove', (e) => {
+      cursor.style.left = e.clientX - 6 + 'px';
+      cursor.style.top = e.clientY - 6 + 'px';
+      ring.style.left = e.clientX - 20 + 'px';
+      ring.style.top = e.clientY - 20 + 'px';
+    });
+    document.querySelectorAll('button, a, input, select').forEach(el => {
+      el.addEventListener('mouseenter', () => { cursor.style.transform = 'scale(2)'; ring.style.transform = 'scale(1.5)'; });
+      el.addEventListener('mouseleave', () => { cursor.style.transform = 'scale(1)'; ring.style.transform = 'scale(1)'; });
+    });
+
+    // Animate live stats
+    function animateCounter(el, target, duration = 2000) {
+      let start = 0;
+      const step = (timestamp) => {
+        if (!start) start = timestamp;
+        const progress = Math.min((timestamp - start) / duration, 1);
+        el.textContent = Math.floor(progress * target).toLocaleString();
+        if (progress < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+    setTimeout(() => {
+      animateCounter(document.getElementById('liveVideos'), 12847);
+      animateCounter(document.getElementById('liveUsers'), 3291);
+    }, 600);
+
+    // Tab switcher
+    function switchTab(tab) {
+      document.getElementById('loginForm').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('registerForm').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('loginTab').classList.toggle('active', tab === 'login');
+      document.getElementById('registerTab').classList.toggle('active', tab === 'register');
+    }
+
+    // Toast
+    function showToast(msg, type = 'success') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `toast ${type} show`;
+      setTimeout(() => { t.classList.remove('show'); }, 3500);
+    }
+
+    function setLoading(btn, loading) {
+      btn.innerHTML = loading ? '<span class="spinner"></span>LOADING...' : btn.dataset.text;
+    }
+
+    // Login
+    async function handleLogin() {
+      const btn = document.getElementById('loginBtn');
+      btn.dataset.text = 'ENTER FEED';
+      setLoading(btn, true);
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+
+      if (!email || !password) { showToast('Please fill in all fields', 'error'); setLoading(btn, false); return; }
+
+      try {
+        const res = await fetch(`${API}/auth/login`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('user', JSON.stringify(data.user));
+          showToast('Welcome back! Loading your feed...');
+          setTimeout(() => { window.location.href = 'feed.html'; }, 1000);
+        } else {
+          showToast(data.message || 'Login failed', 'error');
+          setLoading(btn, false);
+        }
+      } catch (e) {
+        showToast('Server unreachable. Make sure backend is running.', 'error');
+        setLoading(btn, false);
+      }
+    }
+
+    // Register
+    async function handleRegister() {
+      const btn = document.getElementById('registerBtn');
+      btn.dataset.text = 'CREATE ACCOUNT';
+      setLoading(btn, true);
+      const username = document.getElementById('regUsername').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPassword').value;
+      const role = document.getElementById('regRole').value;
+
+      if (!username || !email || !password) { showToast('Please fill in all fields', 'error'); setLoading(btn, false); return; }
+
+      try {
+        const res = await fetch(`${API}/auth/register`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, password, role })
+        });
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('user', JSON.stringify(data.user));
+          showToast('Account created! Welcome to NEXUS FEED!');
+          setTimeout(() => { window.location.href = 'feed.html'; }, 1000);
+        } else {
+          showToast(data.message || 'Registration failed', 'error');
+          setLoading(btn, false);
+        }
+      } catch (e) {
+        showToast('Server unreachable. Make sure backend is running.', 'error');
+        setLoading(btn, false);
+      }
+    }
+
+    // Check if already logged in
+    if (localStorage.getItem('token')) {
+      window.location.href = 'feed.html';
+    }
+
+    // Enter key support
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        if (!document.getElementById('loginForm').classList.contains('hidden')) handleLogin();
+        else handleRegister();
+      }
+    });
+  </script>
+</body>
+</html>

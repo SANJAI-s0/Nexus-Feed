@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS FEED — Analytics Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root { --accent: #00f5c4; --accent2: #ff3b6b; --bg: #030508; --surface: #0b0f1a; --border: rgba(0,245,196,0.12); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); font-family: 'DM Sans', sans-serif; color: #e8ecf3; overflow-x: hidden; }
+    .logo { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.12em; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Sidebar */
+    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 72px; background: rgba(11,15,26,0.95); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 20px 0; z-index: 100; backdrop-filter: blur(20px); }
+    .sidebar-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s; color: rgba(232,236,243,0.4); margin: 4px 0; border: 1px solid transparent; }
+    .sidebar-icon:hover, .sidebar-icon.active { background: rgba(0,245,196,0.1); border-color: var(--accent); color: var(--accent); }
+    .sidebar-icon svg { width: 20px; height: 20px; }
+
+    /* Topbar */
+    .topbar { position: fixed; top: 0; left: 72px; right: 0; height: 64px; background: rgba(3,5,8,0.9); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 28px; z-index: 99; backdrop-filter: blur(20px); }
+
+    /* Main */
+    .main { margin-left: 72px; margin-top: 64px; padding: 28px; }
+
+    /* Metric cards */
+    .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; position: relative; overflow: hidden; }
+    .metric-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+    .metric-card.green::before { background: linear-gradient(90deg, var(--accent), transparent); }
+    .metric-card.red::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+    .metric-card.blue::before { background: linear-gradient(90deg, #4fc3f7, transparent); }
+    .metric-card.purple::before { background: linear-gradient(90deg, #ab47bc, transparent); }
+    .metric-value { font-family: 'Bebas Neue', sans-serif; font-size: 42px; letter-spacing: 0.05em; line-height: 1; }
+    .metric-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(232,236,243,0.4); margin-top: 6px; }
+    .metric-change { font-family: 'JetBrains Mono', monospace; font-size: 12px; margin-top: 8px; }
+
+    /* Chart cards */
+    .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; }
+    .chart-title { font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 0.1em; color: var(--accent); margin-bottom: 16px; }
+
+    /* Table */
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(232,236,243,0.35); padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .data-table td { padding: 14px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; vertical-align: middle; }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* EQS bar */
+    .eqs-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; width: 80px; }
+    .eqs-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), #00c4a0); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-thumb { background: rgba(0,245,196,0.2); border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <a href="index.html">
+      <div style="font-family:'Bebas Neue',sans-serif;color:var(--accent);font-size:18px;margin-bottom:16px;text-align:center;letter-spacing:0.1em">NX</div>
+    </a>
+    <div class="sidebar-icon" title="Feed" onclick="window.location.href='feed.html'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    </div>
+    <div class="sidebar-icon" title="Upload" onclick="window.location.href='upload.html'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+    </div>
+    <div class="sidebar-icon active" title="Analytics" onclick="window.location.href='dashboard.html'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    </div>
+    <div style="flex:1"></div>
+    <div class="sidebar-icon" title="Logout" onclick="logout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+    </div>
+  </nav>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="logo text-2xl" style="color:var(--accent)">ANALYTICS DASHBOARD</div>
+    <div class="ml-auto flex items-center gap-4">
+      <select id="daysFilter" onchange="loadAnalytics()" style="background:rgba(255,255,255,0.04);border:1px solid rgba(0,245,196,0.15);border-radius:6px;padding:7px 14px;font-size:13px;color:#e8ecf3;outline:none;cursor:pointer">
+        <option value="7">Last 7 Days</option>
+        <option value="14">Last 14 Days</option>
+        <option value="30">Last 30 Days</option>
+      </select>
+      <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold" style="background:rgba(0,245,196,0.15);color:var(--accent)" id="userAvatar">?</div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Metric cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-6" id="metricCards">
+      <div class="metric-card green"><div class="metric-value" style="color:var(--accent)" id="m-videos">--</div><div class="metric-label">Total Videos</div></div>
+      <div class="metric-card red"><div class="metric-value" style="color:var(--accent2)" id="m-views">--</div><div class="metric-label">Total Views</div></div>
+      <div class="metric-card blue"><div class="metric-value" style="color:#4fc3f7" id="m-eqs">--</div><div class="metric-label">Avg EQS Score</div></div>
+      <div class="metric-card purple"><div class="metric-value" style="color:#ab47bc" id="m-velocity">--</div><div class="metric-label">Avg Velocity</div></div>
+    </div>
+
+    <!-- Charts row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
+      <div class="chart-card">
+        <div class="chart-title">ENGAGEMENT OVER TIME</div>
+        <canvas id="engagementChart" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">EQS DISTRIBUTION</div>
+        <canvas id="eqsChart" height="200"></canvas>
+      </div>
+    </div>
+
+    <!-- Videos table -->
+    <div class="chart-card">
+      <div class="chart-title">VIDEO PERFORMANCE</div>
+      <div style="overflow-x:auto">
+        <table class="data-table" id="videoTable">
+          <thead>
+            <tr>
+              <th>Video</th>
+              <th>Views</th>
+              <th>Likes</th>
+              <th>EQS</th>
+              <th>Completion</th>
+              <th>Velocity</th>
+            </tr>
+          </thead>
+          <tbody id="videoTableBody">
+            <tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(232,236,243,0.3)">Loading analytics...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+    let token = localStorage.getItem('token');
+    let user = JSON.parse(localStorage.getItem('user') || '{}');
+    if (!token) window.location.href = 'index.html';
+
+    document.getElementById('userAvatar').textContent = (user.username || '?')[0].toUpperCase();
+
+    let engChart, eqsChartInst;
+
+    Chart.defaults.color = 'rgba(232,236,243,0.5)';
+    Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+    Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+    async function loadAnalytics() {
+      const days = document.getElementById('daysFilter').value;
+      try {
+        const res = await fetch(`${API}/interactions/analytics?days=${days}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (!data.success) return;
+
+        const { analytics } = data;
+        renderMetrics(analytics);
+        renderEngagementChart(analytics.interactionStats);
+        renderEQSChart(analytics.videoSummary);
+        renderVideoTable(analytics.videoSummary);
+      } catch(e) {
+        document.getElementById('videoTableBody').innerHTML = `<tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(232,236,243,0.3)">Could not load analytics. Make sure the backend is running.</td></tr>`;
+      }
+    }
+
+    function renderMetrics(a) {
+      animateValue('m-videos', 0, parseInt(a.totalVideos), 1000);
+      animateValue('m-views', 0, parseInt(a.totalViews), 1200, true);
+      document.getElementById('m-eqs').textContent = a.avgEQS || '—';
+    }
+
+    function animateValue(id, start, end, dur, format = false) {
+      const el = document.getElementById(id);
+      const startTime = performance.now();
+      const step = (ts) => {
+        const p = Math.min((ts - startTime) / dur, 1);
+        const val = Math.round(start + (end - start) * p);
+        el.textContent = format ? formatNum(val) : val;
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
+    function renderEngagementChart(stats) {
+      const dateMap = {};
+      stats.forEach(s => {
+        const key = s._id.date;
+        if (!dateMap[key]) dateMap[key] = { view: 0, like: 0, share: 0 };
+        dateMap[key][s._id.type] = (dateMap[key][s._id.type] || 0) + s.count;
+      });
+
+      const labels = Object.keys(dateMap).sort();
+      const views = labels.map(l => dateMap[l].view || 0);
+      const likes = labels.map(l => dateMap[l].like || 0);
+
+      if (engChart) engChart.destroy();
+      const ctx = document.getElementById('engagementChart').getContext('2d');
+      engChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Views', data: views, borderColor: '#00f5c4', backgroundColor: 'rgba(0,245,196,0.08)', tension: 0.4, fill: true, pointBackgroundColor: '#00f5c4', pointRadius: 4 },
+            { label: 'Likes', data: likes, borderColor: '#ff3b6b', backgroundColor: 'rgba(255,59,107,0.08)', tension: 0.4, fill: true, pointBackgroundColor: '#ff3b6b', pointRadius: 4 },
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { labels: { color: 'rgba(232,236,243,0.5)', font: { size: 12 } } } },
+          scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { maxRotation: 0 } },
+            y: { grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    function renderEQSChart(videos) {
+      const buckets = { '0-20': 0, '21-40': 0, '41-60': 0, '61-80': 0, '81-100': 0 };
+      videos.forEach(v => {
+        const e = v.eqs || 0;
+        if (e <= 20) buckets['0-20']++;
+        else if (e <= 40) buckets['21-40']++;
+        else if (e <= 60) buckets['41-60']++;
+        else if (e <= 80) buckets['61-80']++;
+        else buckets['81-100']++;
+      });
+
+      if (eqsChartInst) eqsChartInst.destroy();
+      const ctx = document.getElementById('eqsChart').getContext('2d');
+      eqsChartInst = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: Object.keys(buckets),
+          datasets: [{
+            label: 'Videos',
+            data: Object.values(buckets),
+            backgroundColor: ['rgba(255,59,107,0.6)', 'rgba(255,150,50,0.6)', 'rgba(255,235,59,0.6)', 'rgba(100,221,120,0.6)', 'rgba(0,245,196,0.6)'],
+            borderColor: ['#ff3b6b', '#ff9632', '#ffeb3b', '#64dd78', '#00f5c4'],
+            borderWidth: 1, borderRadius: 6,
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false } },
+            y: { grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true, ticks: { stepSize: 1 } }
+          }
+        }
+      });
+    }
+
+    function renderVideoTable(videos) {
+      const tbody = document.getElementById('videoTableBody');
+      if (!videos.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(232,236,243,0.3)">No videos found. Upload some to see analytics!</td></tr>';
+        return;
+      }
+      tbody.innerHTML = videos.map(v => `
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              <img src="${v.thumbnail || 'https://picsum.photos/60/34'}" style="width:60px;height:34px;object-fit:cover;border-radius:4px" />
+              <span style="font-weight:500;font-size:13px">${escHtml(v.title)}</span>
+            </div>
+          </td>
+          <td class="mono" style="color:rgba(232,236,243,0.8)">${formatNum(v.views)}</td>
+          <td class="mono" style="color:var(--accent2)">${formatNum(v.likes || 0)}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="mono" style="color:var(--accent);font-size:13px">${v.eqs}</span>
+              <div class="eqs-bar"><div class="eqs-fill" style="width:${v.eqs}%"></div></div>
+            </div>
+          </td>
+          <td class="mono" style="color:rgba(232,236,243,0.6)">${((v.completionRate || 0)*100).toFixed(0)}%</td>
+          <td>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:12px;padding:3px 8px;background:rgba(0,245,196,0.1);border-radius:4px;color:var(--accent)">${parseFloat(v.engagementVelocity || 0).toFixed(1)}/min</span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function formatNum(n) {
+      if (n >= 1000000) return (n/1000000).toFixed(1) + 'M';
+      if (n >= 1000) return (n/1000).toFixed(1) + 'K';
+      return (n || 0).toString();
+    }
+
+    function escHtml(s) { return (s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+    function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+
+    loadAnalytics();
+  </script>
+</body>
+</html>
